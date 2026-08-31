@@ -41,10 +41,12 @@ npm run dev
 
 Open http://localhost:5173 — it opens the marketing landing page. Click
 **Register** or **Login** (cosmetic demo gate — no real password auth in
-this MVP; submitting either just drops you into the exporter dashboard) to
-reach the app. From there, switch to **Admin** via the top bar (passcode
-`11111`, prefilled), or open a buyer's magic link (copy it from an order's
-detail page, or the orders list) to see the no-login buyer portal.
+this MVP; the login form is prefilled with `neelk6789@yahoo.com` /
+`hello` and submitting either form just drops you into the exporter
+dashboard) to reach the app. From there, switch to **Admin** via the top
+bar (same demo credentials, `neelk6789@yahoo.com` / `hello`, prefilled), or
+open a buyer's magic link (copy it from an order's detail page, or the
+orders list) to see the no-login buyer portal.
 
 ## Verifying
 

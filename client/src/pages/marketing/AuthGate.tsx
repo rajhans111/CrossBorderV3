@@ -52,6 +52,7 @@ export function AuthGate({ mode }: AuthGateProps) {
               <input
                 required
                 type="email"
+                defaultValue={isRegister ? undefined : "neelk6789@yahoo.com"}
                 placeholder="you@company.com"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
@@ -61,6 +62,7 @@ export function AuthGate({ mode }: AuthGateProps) {
               <input
                 required
                 type="password"
+                defaultValue={isRegister ? undefined : "hello"}
                 placeholder="••••••••"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
