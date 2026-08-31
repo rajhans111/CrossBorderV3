@@ -165,7 +165,7 @@ export function loadSeed(store: Store): void {
   // through the real completeOnboarding() service — the same path a newly
   // registered exporter would take — so the virtual account is genuinely
   // created and linked via onboarding, not just dropped into the store.
-  completeOnboarding(store, {
+  const exporter = completeOnboarding(store, {
     companyName: "Mehta Knitwear Exports Pvt Ltd",
     gstin: "33AABCM1234A1Z5",
     iec: "AABCM1234A",
@@ -212,6 +212,7 @@ export function loadSeed(store: Store): void {
 
     store.createOrder({
       reference: spec.reference,
+      exporterId: exporter.id,
       buyerId: buyer.id,
       product: spec.product,
       quantity: spec.quantity,

@@ -57,10 +57,10 @@ Click-through of the PRD's locked MVP journey:
 
 1. **Exporter → Onboarding** (PRD F1) — business registration, director KYC
    (PAN + a stubbed Aadhaar OTP checkbox), bank account linking. Submitting
-   provisions the virtual SGD account and links it to the exporter (F2.1) —
-   the seed exporter arrives already onboarded, but through this same
-   `completeOnboarding()` service, and the wizard is fully editable if you
-   want to resubmit new details.
+   creates a **new** exporter with their own **new, unique** virtual SGD
+   account (F2.1) and switches the whole app to reflect them — the seed
+   exporter (Mehta Knitwear) arrives already onboarded through this exact
+   same `completeOnboarding()` service. See "Multiple exporters" below.
 2. **Admin** (`/admin`, F10.1–F10.2) → approve KYC if needed, note the seed
    data (7 active orders, 1 open dispute, 1 AML screening case, 1 unmatched
    virtual-account credit).
@@ -172,6 +172,60 @@ POST /api/admin/reset
   keeping this thin in Phase 1–2
 - Document vault / OCR, GST refund assistance, SOFTEX filing, re-KYC
   triggers, account dormancy management — all P1/P2 or Phase 3 in the PRD
+
+## Multiple exporters, each with their own virtual account
+
+There's no real login/session in this demo, so "the exporter" the dashboard,
+orders list, and order-creation reflect is whichever one **most recently
+completed onboarding** (`Store.createExporter()` sets it as current — see
+`server/src/store/store.ts`). Submitting the onboarding wizard always
+creates a brand-new `Exporter` row and provisions a brand-new virtual SGD
+account for them (`onboardExporter()` in `onboardingService.ts`) — never
+edits an existing one and never reuses an account.
+
+This needed real scoping, not just a new account number to display:
+
+- **Every `TradeOrder` now carries an `exporterId`.** It's stamped at
+  creation (`orderCreationService.ts`) from whichever exporter is active at
+  that moment, and never changes afterward.
+- **Escrow, invoices, and the buyer portal all resolve *the order's own*
+  exporter** (`Store.getExporterById(order.exporterId)`), not whichever
+  exporter is currently active. This matters: if exporter A has an order
+  sitting `InEscrow` and exporter B then onboards, B becomes "active" — but
+  A's buyer-facing payment instructions, and the escrow release when that
+  buyer confirms delivery, must still point at A's account, not B's. Getting
+  this wrong would silently move money into the wrong exporter's virtual
+  account.
+- **The exporter-facing dashboard and orders list are scoped to the active
+  exporter's own orders** (`GET /api/exporter/dashboard`, `GET /api/orders`,
+  `GET /api/orders/:ref` all filter by `exporterId`) — a freshly onboarded
+  exporter sees a genuinely empty workspace, not the previous exporter's
+  seed data.
+- **Admin stays global**, per the PRD's own description of the ops panel
+  (F10.1: "View all onboarded exporters", F10.3: "escrow positions across
+  all exporters") — `GET /api/admin/overview` now returns `exporters: []`
+  (every exporter ever onboarded) alongside the existing `exporter` (whoever
+  is currently active), and the admin UI lists all of them with the active
+  one highlighted.
+
+Verified live: onboarded a second exporter (Coastal Handicrafts) after the
+seeded Mehta Knitwear — the dashboard immediately switched to Coastal with
+a fresh account and zero orders, while Mehta's 8 seed orders and 152,900 SGD
+escrow stayed exactly as they were (confirmed via admin overview, which
+still listed both). Created a new order under Coastal and pushed it through
+payment — it credited Coastal's account (3,000 SGD), not Mehta's. Then
+fetched a *pre-existing* Mehta order's buyer portal by its magic link while
+Coastal was active — it still showed Mehta's own account number, not
+Coastal's, confirming escrow/buyer-portal resolution is order-scoped, not
+"whichever exporter is active right now" scoped. `POST /api/admin/reset`
+still restores the exact original single-exporter seed state afterward.
+
+**Known gap**: `Buyer` records aren't exporter-scoped (no `exporterId`,
+and there's no "add a buyer" UI at all — buyers only ever come from seed
+data), so a freshly onboarded exporter's "New order" buyer picker currently
+shows the same global buyer list every exporter shares. Out of scope for
+this pass since it wasn't part of what was reported and there's no existing
+buyer-creation flow to extend.
 
 ## Magic links survive redeploys
 

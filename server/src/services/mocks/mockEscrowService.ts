@@ -1,4 +1,4 @@
-import type { Currency, EscrowPosition, TradeOrder } from "@xinto/types";
+import type { EscrowPosition, TradeOrder } from "@xinto/types";
 import type { Store } from "../../store/store.js";
 import type { EscrowServiceInterface } from "../interfaces/escrowService.js";
 
@@ -9,8 +9,18 @@ function withAppendedEvent(position: EscrowPosition, event: string): EscrowPosit
   };
 }
 
-function adjustVirtualAccountBalance(store: Store, currency: Currency, delta: number): void {
-  const account = store.getVirtualAccountByCurrency(currency);
+/**
+ * Adjusts the escrow balance on *this order's own exporter's* virtual
+ * account, not whichever exporter happens to be currently active in the
+ * demo UI — every exporter now has their own unique virtual account (PRD
+ * F2.1), so an order's funds must always move in and out of the account
+ * belonging to the exporter it was created under, even if a different
+ * exporter has since onboarded and become "active".
+ */
+function adjustVirtualAccountBalance(store: Store, order: TradeOrder, delta: number): void {
+  const exporter = store.getExporterById(order.exporterId);
+  if (!exporter) return;
+  const account = store.getVirtualAccount(exporter.virtualAccountId);
   if (!account) return;
   store.saveVirtualAccount({ ...account, escrowBalance: account.escrowBalance + delta });
 }
@@ -33,7 +43,7 @@ export const mockEscrowService: EscrowServiceInterface = {
       events: [{ when: new Date().toISOString(), event: "escrow.held" }],
     };
     store.saveEscrowPosition(position);
-    adjustVirtualAccountBalance(store, order.currency, order.amount);
+    adjustVirtualAccountBalance(store, order, order.amount);
     store.addAuditEvent({
       event: "escrow.held",
       actor: "system",
@@ -50,7 +60,7 @@ export const mockEscrowService: EscrowServiceInterface = {
     const existing = requireEscrowPosition(store, order);
     const updated: EscrowPosition = { ...withAppendedEvent(existing, "escrow.released"), status: "Released" };
     store.saveEscrowPosition(updated);
-    adjustVirtualAccountBalance(store, existing.currency, -existing.amount);
+    adjustVirtualAccountBalance(store, order, -existing.amount);
     store.addAuditEvent({
       event: "escrow.released",
       actor: "system",
@@ -67,7 +77,7 @@ export const mockEscrowService: EscrowServiceInterface = {
     const existing = requireEscrowPosition(store, order);
     const updated: EscrowPosition = { ...withAppendedEvent(existing, "escrow.refunded"), status: "Refunded" };
     store.saveEscrowPosition(updated);
-    adjustVirtualAccountBalance(store, existing.currency, -existing.amount);
+    adjustVirtualAccountBalance(store, order, -existing.amount);
     store.addAuditEvent({
       event: "escrow.refunded",
       actor: "system",

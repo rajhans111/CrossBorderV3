@@ -1,6 +1,6 @@
 import type { Exporter, VirtualAccount } from "@xinto/types";
 import type { Store } from "../store/store.js";
-import { NotFoundError, ValidationError } from "../errors.js";
+import { ValidationError } from "../errors.js";
 
 export interface OnboardingProfile {
   companyName: string;
@@ -47,7 +47,9 @@ function assertValidProfile(input: OnboardingProfile): void {
  * onboarding (business registration, director KYC, bank account linking —
  * PRD F1.1-F1.3), and that — not server boot — is what provisions their
  * virtual SGD account (F2.1) and links it to the exporter. KYC is
- * auto-approved in this demo, per spec.
+ * auto-approved in this demo, per spec. The newly created exporter also
+ * becomes "the" exporter the rest of the app reflects (Store.createExporter
+ * sets it as current) since there's no real login/session to pick one.
  */
 export function completeOnboarding(store: Store, input: OnboardingInput): Exporter {
   assertValidProfile(input);
@@ -84,46 +86,32 @@ export function completeOnboarding(store: Store, input: OnboardingInput): Export
 }
 
 /**
- * Lets the already-onboarded demo exporter resubmit the wizard with new
- * business/director/bank details — an edit to the singleton exporter
- * profile, not a second exporter (this is a single-tenant demo: trade
- * orders/escrow are all scoped to "the" exporter). The virtual SGD account
- * is provisioned once at initial onboarding and stays linked — there's
- * nothing to re-provision on a profile edit in a single-currency MVP.
+ * Generates a fresh, unique demo virtual SGD account number for a newly
+ * onboarded exporter — every real onboarding gets its own account (PRD
+ * F2.1: "Account assigned to exporter"), never a shared or reused one.
  */
-export function updateOnboarding(store: Store, input: OnboardingProfile): Exporter {
-  assertValidProfile(input);
+function provisionSgdAccount(store: Store): Omit<VirtualAccount, "id"> {
+  const existing = new Set(store.getAllVirtualAccounts().map((a) => a.accountNo));
+  let accountNo: string;
+  do {
+    accountNo = `SGD${Math.floor(1_000_000_000 + Math.random() * 9_000_000_000)}`;
+  } while (existing.has(accountNo));
 
-  const existing = store.getExporter();
-  if (!existing) {
-    throw new NotFoundError("No exporter has been onboarded yet");
-  }
-
-  const updated: Exporter = {
-    ...existing,
-    companyName: input.companyName,
-    gstin: input.gstin,
-    iec: input.iec,
-    msmeUdyam: input.msmeUdyam,
-    city: input.city,
-    industry: input.industry,
-    directorName: input.directorName,
-    directorPan: input.directorPan,
-    bankAccountNo: input.bankAccountNo,
-    ifsc: input.ifsc,
-    bankName: input.bankName,
+  return {
+    currency: "SGD",
+    accountNo,
+    bankName: "MAS Partner Bank (Demo)",
+    swift: "XINT0SGSXXX",
+    escrowBalance: 0,
   };
-  store.saveExporter(updated);
+}
 
-  store.addAuditEvent({
-    event: "onboarding.updated",
-    actor: "system",
-    entity: `Exporter:${updated.companyName}`,
-    privileged: true,
-    beforeState: { companyName: existing.companyName, gstin: existing.gstin, bankAccountNo: existing.bankAccountNo },
-    afterState: { companyName: updated.companyName, gstin: updated.gstin, bankAccountNo: updated.bankAccountNo },
-    evidence: "onboarding wizard resubmitted with updated business/director/bank details",
-  });
-
-  return updated;
+/**
+ * Onboards a brand-new exporter from the wizard: validates the submitted
+ * profile, provisions a fresh unique virtual SGD account for them (never
+ * reusing or editing a prior exporter's account), and switches the app's
+ * single-workspace view over to them.
+ */
+export function onboardExporter(store: Store, input: OnboardingProfile): Exporter {
+  return completeOnboarding(store, { ...input, virtualAccount: provisionSgdAccount(store) });
 }

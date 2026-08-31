@@ -8,6 +8,8 @@ export type PaymentTerms = "TT" | "LC" | "DP" | "DA";
 export interface TradeOrder {
   id: string;
   reference: string;
+  /** Which exporter this order belongs to — its escrow, invoice, and buyer-facing virtual account are all theirs. */
+  exporterId: string;
   buyerId: string;
   product: string;
   quantity: number;

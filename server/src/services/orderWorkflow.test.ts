@@ -12,7 +12,7 @@ function seedReadyOrder(store: Store) {
     swift: "XINT0SGSXXX",
     escrowBalance: 100_000,
   });
-  store.createExporter({
+  const exporter = store.createExporter({
     companyName: "Test Exports",
     gstin: "GSTIN",
     iec: "IEC",
@@ -35,6 +35,7 @@ function seedReadyOrder(store: Store) {
   });
   return store.createOrder({
     reference: "XO-WF01",
+    exporterId: exporter.id,
     buyerId: buyer.id,
     product: "Test product",
     quantity: 10,

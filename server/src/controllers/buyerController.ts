@@ -16,7 +16,7 @@ function requireOrderByToken(token: string): TradeOrder {
 
 export function getBuyerPortal(req: Request, res: Response): void {
   const order = requireOrderByToken(requireParam(req.params, "token"));
-  const exporter = store.getExporter();
+  const exporter = store.getExporterById(order.exporterId);
 
   res.json({
     order,

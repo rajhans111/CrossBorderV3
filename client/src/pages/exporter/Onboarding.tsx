@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, ApiError, type OnboardingSubmission } from "../../api";
 import { Card } from "../../components/Card";
 import { QueryState } from "../../components/QueryState";
@@ -60,35 +60,18 @@ export function Onboarding() {
   const [view, setView] = useState<"walkthrough" | "summary">("walkthrough");
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<OnboardingSubmission>(emptyForm());
-  const [loadedFromExporter, setLoadedFromExporter] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (data && !loadedFromExporter) {
-      setForm({
-        companyName: data.exporter.companyName,
-        gstin: data.exporter.gstin,
-        iec: data.exporter.iec,
-        msmeUdyam: data.exporter.msmeUdyam,
-        city: data.exporter.city,
-        industry: data.exporter.industry,
-        directorName: data.exporter.directorName,
-        directorPan: data.exporter.directorPan,
-        bankAccountNo: data.exporter.bankAccountNo,
-        ifsc: data.exporter.ifsc,
-        bankName: data.exporter.bankName,
-      });
-      setLoadedFromExporter(true);
-    }
-  }, [data, loadedFromExporter]);
+  const [justOnboarded, setJustOnboarded] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: (payload: OnboardingSubmission) => api.submitOnboarding(payload),
-    onSuccess: () => {
+    onSuccess: (exporter) => {
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setSubmitError(null);
-      setSubmitted(true);
+      setJustOnboarded(exporter.companyName);
+      setForm(emptyForm());
+      setStep(0);
+      setView("summary");
     },
     onError: (err: unknown) => {
       setSubmitError(err instanceof ApiError ? err.message : "Could not save onboarding details.");
@@ -97,7 +80,6 @@ export function Onboarding() {
 
   function update<K extends keyof OnboardingSubmission>(key: K, value: OnboardingSubmission[K]) {
     setForm((f) => ({ ...f, [key]: value }));
-    setSubmitted(false);
   }
 
   function stepComplete(i: number): boolean {
@@ -117,8 +99,9 @@ export function Onboarding() {
         {data && (
           <>
             <p className="text-sm text-gray-600">
-              Edit any step below and submit — it updates your exporter profile immediately (demo KYC/bank checks
-              are stubs, no real verification happens).
+              Each submission onboards a brand-new exporter with their own virtual SGD account (PRD F1-F2) — it
+              becomes the active exporter across your dashboard, orders, and admin. Demo KYC/bank checks are stubs;
+              no real verification happens.
             </p>
 
             <div className="flex gap-2">
@@ -129,7 +112,7 @@ export function Onboarding() {
                   view === "walkthrough" ? "bg-primary text-white" : "border border-gray-300 text-gray-700"
                 }`}
               >
-                Walk through steps
+                Onboard a new exporter
               </button>
               <button
                 type="button"
@@ -138,7 +121,7 @@ export function Onboarding() {
                   view === "summary" ? "bg-primary text-white" : "border border-gray-300 text-gray-700"
                 }`}
               >
-                Profile summary
+                Active exporter
               </button>
             </div>
 
@@ -255,12 +238,9 @@ export function Onboarding() {
                         <p className="text-amber-600">Fill in every required field on the earlier steps first.</p>
                       )}
                       {submitError && <p className="text-red-600">{submitError}</p>}
-                      {submitted && (
-                        <p className="font-medium text-green-600">Saved — your exporter profile has been updated.</p>
-                      )}
                       <p className="pt-2 font-medium text-primary">
-                        Submitting updates the company, director, and bank details used across your dashboard,
-                        orders, and documents.
+                        Submitting creates this as a new exporter and provisions a brand-new virtual SGD account for
+                        them — it becomes the active exporter across your dashboard, orders, and documents.
                       </p>
                     </div>
                   )}
@@ -292,7 +272,7 @@ export function Onboarding() {
                         disabled={!canSubmit || mutation.isPending}
                         className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
                       >
-                        {mutation.isPending ? "Saving…" : "Submit onboarding"}
+                        {mutation.isPending ? "Onboarding…" : "Complete onboarding"}
                       </button>
                     )}
                   </div>
@@ -300,6 +280,12 @@ export function Onboarding() {
               </>
             ) : (
               <Card className="border-primary/30 bg-primary/5">
+                {justOnboarded && (
+                  <p className="mb-3 font-medium text-green-600">
+                    Onboarded — {justOnboarded} is now the active exporter, with its own new virtual SGD account
+                    linked below.
+                  </p>
+                )}
                 <p className="mb-2 font-semibold text-primary">Status: {data.exporter.kycStatus}</p>
                 <div className="space-y-2 text-sm text-gray-700">
                   <p>
@@ -336,7 +322,7 @@ export function Onboarding() {
                   onClick={() => setView("walkthrough")}
                   className="mt-4 text-sm font-medium text-primary hover:underline"
                 >
-                  Edit onboarding →
+                  Onboard another exporter →
                 </button>
               </Card>
             )}
@@ -344,8 +330,8 @@ export function Onboarding() {
             <Card>
               <h2 className="mb-3 font-semibold text-gray-900">Virtual SGD account</h2>
               <p className="mb-3 text-sm text-gray-500">
-                Completing onboarding is what provisions this — not server startup — and links it to this exporter
-                (PRD F2.1).
+                Onboarding is what provisions this — not server startup — and it's unique to this exporter (PRD
+                F2.1): each new exporter gets their own account, never a shared or reused one.
               </p>
               {data.virtualAccount && (
                 <div className="rounded-lg border border-primary bg-primary/10 px-3 py-2 text-sm font-medium text-primary">

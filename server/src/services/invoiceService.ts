@@ -8,7 +8,7 @@ export function generateInvoice(store: Store, reference: string): Invoice {
   if (!order) {
     throw new NotFoundError(`No trade order with reference "${reference}"`);
   }
-  const exporter = store.getExporter();
+  const exporter = store.getExporterById(order.exporterId);
   if (!exporter) {
     throw new NotFoundError("No exporter configured");
   }
@@ -16,7 +16,7 @@ export function generateInvoice(store: Store, reference: string): Invoice {
   if (!buyer) {
     throw new NotFoundError(`No buyer for order "${reference}"`);
   }
-  const virtualAccount = store.getVirtualAccountByCurrency(order.currency);
+  const virtualAccount = store.getVirtualAccount(exporter.virtualAccountId);
 
   const invoice: Invoice = {
     invoiceNo: `INV-${order.reference}`,

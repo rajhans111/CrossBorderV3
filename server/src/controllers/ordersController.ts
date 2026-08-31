@@ -17,7 +17,8 @@ function toOrderSummary(order: TradeOrder) {
 
 export function listOrders(req: Request, res: Response): void {
   const { status, search } = req.query;
-  let orders = store.getAllOrders();
+  const exporter = store.getExporter();
+  let orders = store.getAllOrders().filter((o) => o.exporterId === exporter?.id);
 
   if (typeof status === "string" && status) {
     orders = orders.filter((o) => o.status === status);
@@ -40,7 +41,8 @@ export function listOrders(req: Request, res: Response): void {
 export function getOrder(req: Request, res: Response): void {
   const reference = requireParam(req.params, "ref");
   const order = store.getOrderByReference(reference);
-  if (!order) {
+  const exporter = store.getExporter();
+  if (!order || order.exporterId !== exporter?.id) {
     throw new NotFoundError(`No trade order with reference "${reference}"`);
   }
 

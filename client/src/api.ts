@@ -33,7 +33,6 @@ export interface OrderDetail extends TradeOrder {
 export interface ExporterDashboard {
   exporter: Exporter;
   virtualAccount?: VirtualAccount;
-  virtualAccounts: VirtualAccount[];
   inEscrowSgd: number;
   receivedThisMonthInr: number;
   fxSavedThisMonthInr: number;
@@ -66,6 +65,7 @@ export interface BuyerWorkspaceView {
 
 export interface AdminOverview {
   exporter?: Exporter;
+  exporters: Exporter[];
   orders: TradeOrder[];
   disputes: Dispute[];
   screeningCases: ScreeningCase[];

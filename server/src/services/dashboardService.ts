@@ -8,8 +8,7 @@ export function getExporterDashboard(store: Store) {
     throw new NotFoundError("No exporter configured");
   }
   const virtualAccount = store.getVirtualAccount(exporter.virtualAccountId);
-  const virtualAccounts = store.getAllVirtualAccounts();
-  const orders = store.getAllOrders();
+  const orders = store.getAllOrders().filter((o) => o.exporterId === exporter.id);
   const activeOrders = orders.filter((o) => o.status !== "Completed" && o.status !== "Refunded").length;
 
   let receivedThisMonthInr = 0;
@@ -25,7 +24,6 @@ export function getExporterDashboard(store: Store) {
   return {
     exporter,
     virtualAccount,
-    virtualAccounts,
     inEscrowSgd: virtualAccount?.escrowBalance ?? 0,
     receivedThisMonthInr: round2(receivedThisMonthInr),
     fxSavedThisMonthInr: round2(fxSavedThisMonthInr),
@@ -37,6 +35,7 @@ export function getExporterDashboard(store: Store) {
 export function getAdminOverview(store: Store) {
   return {
     exporter: store.getExporter(),
+    exporters: store.getAllExporters(),
     orders: store.getAllOrders(),
     disputes: store.getAllDisputes(),
     screeningCases: store.getScreeningCases(),

@@ -18,13 +18,15 @@ export function createOrder(store: Store, input: CreateOrderInput): TradeOrder {
   if (!buyer) {
     throw new ValidationError(`Unknown buyerId "${input.buyerId}"`);
   }
-  if (!store.getVirtualAccountByCurrency("SGD")) {
+  const exporter = store.getExporter();
+  if (!exporter || !store.getVirtualAccount(exporter.virtualAccountId)) {
     throw new ValidationError("No virtual SGD account configured for this exporter");
   }
 
   const reference = nextReference(store);
   const order = store.createOrder({
     reference,
+    exporterId: exporter.id,
     buyerId: input.buyerId,
     product: input.product,
     quantity: input.quantity,

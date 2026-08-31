@@ -46,27 +46,48 @@ export function AdminOverview() {
         {data && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
-              <h2 className="mb-3 font-semibold text-gray-900">KYC review</h2>
-              {data.exporter && (
-                <div className="flex items-center justify-between rounded-lg border border-gray-100 px-4 py-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{data.exporter.companyName}</p>
-                    <p className="text-xs text-gray-500">GSTIN {data.exporter.gstin}</p>
-                  </div>
-                  {data.exporter.kycStatus === "Approved" ? (
-                    <span className="text-xs font-medium text-green-700">Approved</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => approveMutation.mutate(data.exporter!.id)}
-                      disabled={approveMutation.isPending}
-                      className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                    >
-                      Approve
-                    </button>
-                  )}
-                </div>
-              )}
+              <h2 className="mb-3 font-semibold text-gray-900">Exporters ({data.exporters.length})</h2>
+              <p className="mb-3 text-xs text-gray-500">
+                Every onboarded exporter, each with their own virtual SGD account (PRD F10.1). The active one is
+                highlighted — it's whichever exporter last completed onboarding.
+              </p>
+              <ul className="space-y-2">
+                {[...data.exporters].reverse().map((exporter) => (
+                  <li
+                    key={exporter.id}
+                    className={`flex items-center justify-between rounded-lg border px-4 py-3 ${
+                      exporter.id === data.exporter?.id ? "border-primary bg-primary/5" : "border-gray-100"
+                    }`}
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {exporter.companyName}
+                        {exporter.id === data.exporter?.id && (
+                          <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                            Active
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        GSTIN {exporter.gstin} · {exporter.city} · {exporter.industry}
+                      </p>
+                    </div>
+                    {exporter.kycStatus === "Approved" ? (
+                      <span className="text-xs font-medium text-green-700">Approved</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => approveMutation.mutate(exporter.id)}
+                        disabled={approveMutation.isPending}
+                        className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                      >
+                        Approve
+                      </button>
+                    )}
+                  </li>
+                ))}
+                {data.exporters.length === 0 && <p className="text-sm text-gray-400">No exporters onboarded yet.</p>}
+              </ul>
             </Card>
 
             <Card>

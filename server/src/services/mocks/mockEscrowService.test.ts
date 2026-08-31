@@ -16,7 +16,7 @@ describe("mockEscrowService", () => {
       swift: "XINT0SGSXXX",
       escrowBalance: 100_000,
     });
-    store.createExporter({
+    const exporter = store.createExporter({
       companyName: "Test Exports",
       gstin: "GSTIN",
       iec: "IEC",
@@ -39,6 +39,7 @@ describe("mockEscrowService", () => {
     });
     order = store.createOrder({
       reference: "XO-TEST01",
+      exporterId: exporter.id,
       buyerId: buyer.id,
       product: "Test product",
       quantity: 10,

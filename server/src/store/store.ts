@@ -27,6 +27,8 @@ function deterministicToken(seed: string): string {
 
 export class Store {
   private exporters = new Map<string, Exporter>();
+  /** Which exporter the single-workspace UI (dashboard, orders, admin "current exporter") reflects. */
+  private currentExporterId: string | undefined;
   private virtualAccounts = new Map<string, VirtualAccount>();
   private buyers = new Map<string, Buyer>();
   private buyerIdByPortalToken = new Map<string, string>();
@@ -44,9 +46,17 @@ export class Store {
 
   // --- Exporter / VirtualAccount ---
 
+  /**
+   * Creates a new exporter and makes it "the" exporter the rest of the app
+   * reflects (dashboard, virtual account page, order creation). There's no
+   * real login/session in this demo, so "most recently onboarded" is the
+   * only sensible notion of "current" — each onboarding submission is a
+   * fresh business registering (PRD F1), not an edit to whoever came before.
+   */
   createExporter(input: Omit<Exporter, "id">): Exporter {
     const exporter: Exporter = { ...input, id: randomUUID() };
     this.exporters.set(exporter.id, exporter);
+    this.currentExporterId = exporter.id;
     return exporter;
   }
 
@@ -55,11 +65,18 @@ export class Store {
   }
 
   getExporter(): Exporter | undefined {
+    if (this.currentExporterId) {
+      return this.exporters.get(this.currentExporterId);
+    }
     return [...this.exporters.values()][0];
   }
 
   getExporterById(id: string): Exporter | undefined {
     return this.exporters.get(id);
+  }
+
+  getAllExporters(): Exporter[] {
+    return [...this.exporters.values()];
   }
 
   createVirtualAccount(input: Omit<VirtualAccount, "id">): VirtualAccount {
@@ -253,6 +270,7 @@ export class Store {
 
   clear(): void {
     this.exporters.clear();
+    this.currentExporterId = undefined;
     this.virtualAccounts.clear();
     this.buyers.clear();
     this.buyerIdByPortalToken.clear();

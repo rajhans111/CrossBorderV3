@@ -13,6 +13,7 @@ function seedBareOrder(store: Store, shippingDocsConfirmed: boolean) {
 
   return store.createOrder({
     reference: "XO-TEST01",
+    exporterId: "exporter-1",
     buyerId: buyer.id,
     product: "Test product",
     quantity: 100,

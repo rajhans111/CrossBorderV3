@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { store } from "../store/singleton.js";
 import { getExporterDashboard } from "../services/dashboardService.js";
-import { updateOnboarding, type OnboardingProfile } from "../services/onboardingService.js";
+import { onboardExporter, type OnboardingProfile } from "../services/onboardingService.js";
 import { NotFoundError } from "../errors.js";
 
 export function getDashboard(_req: Request, res: Response): void {
@@ -9,7 +9,7 @@ export function getDashboard(_req: Request, res: Response): void {
 }
 
 export function postOnboarding(req: Request, res: Response): void {
-  const exporter = updateOnboarding(store, req.body as OnboardingProfile);
+  const exporter = onboardExporter(store, req.body as OnboardingProfile);
   res.json(exporter);
 }
 
@@ -23,20 +23,20 @@ export function getVirtualAccount(_req: Request, res: Response): void {
     throw new NotFoundError("No exporter configured");
   }
 
+  const account = store.getVirtualAccount(exporter.virtualAccountId);
+  if (!account) {
+    throw new NotFoundError("No virtual account configured for this exporter");
+  }
+
   const orders = store.getAllOrders();
-  const accounts = store.getAllVirtualAccounts().map((account) => {
-    const heldPositions = orders
-      .filter((order) => order.currency === account.currency)
-      .map((order) => ({ order, escrow: store.getEscrowPosition(order.id) }))
-      .filter((entry) => entry.escrow?.status === "Held" || entry.escrow?.status === "Disputed")
-      .map((entry) => ({
-        reference: entry.order.reference,
-        amount: entry.escrow!.amount,
-        status: entry.escrow!.status,
-      }));
+  const heldPositions = orders
+    .map((order) => ({ order, escrow: store.getEscrowPosition(order.id) }))
+    .filter((entry) => entry.escrow?.status === "Held" || entry.escrow?.status === "Disputed")
+    .map((entry) => ({
+      reference: entry.order.reference,
+      amount: entry.escrow!.amount,
+      status: entry.escrow!.status,
+    }));
 
-    return { ...account, heldPositions };
-  });
-
-  res.json({ accounts });
+  res.json({ accounts: [{ ...account, heldPositions }] });
 }
