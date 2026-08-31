@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { Incoterm, PaymentTerms } from "@xinto/types";
 import { api } from "../../api";
 import { Card } from "../../components/Card";
@@ -69,6 +69,15 @@ export function NewOrder() {
                 </option>
               ))}
             </select>
+            {buyers?.length === 0 && (
+              <p className="mt-1 text-sm text-gray-500">
+                No buyers yet —{" "}
+                <Link to="/exporter/buyers" className="text-primary hover:underline">
+                  add one first
+                </Link>
+                .
+              </p>
+            )}
           </div>
 
           <div>

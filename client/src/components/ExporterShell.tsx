@@ -5,6 +5,7 @@ const MODULES = [
   { to: "/exporter/dashboard", label: "Dashboard" },
   { to: "/exporter/orders", label: "Orders" },
   { to: "/exporter/orders/new", label: "New order" },
+  { to: "/exporter/buyers", label: "Buyers" },
   { to: "/exporter/onboarding", label: "Onboarding" },
   { to: "/exporter/virtual-account", label: "Virtual accounts" },
 ];

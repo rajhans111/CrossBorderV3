@@ -88,6 +88,12 @@ export interface OnboardingSubmission {
   bankName: string;
 }
 
+export interface CreateBuyerPayload {
+  name: string;
+  country: string;
+  email: string;
+}
+
 export interface CreateOrderPayload {
   buyerId: string;
   product: string;
@@ -151,6 +157,8 @@ export const api = {
   getDashboard: () => request<ExporterDashboard>("/exporter/dashboard"),
   getVirtualAccounts: () => request<{ accounts: VirtualAccountView[] }>("/exporter/virtual-account"),
   getBuyers: () => request<Buyer[]>("/exporter/buyers"),
+  createBuyer: (payload: CreateBuyerPayload) =>
+    request<Buyer>("/exporter/buyers", { method: "POST", body: JSON.stringify(payload) }),
   submitOnboarding: (payload: OnboardingSubmission) =>
     request<Exporter>("/exporter/onboarding", { method: "POST", body: JSON.stringify(payload) }),
 

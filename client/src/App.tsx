@@ -5,6 +5,7 @@ import { Dashboard } from "./pages/exporter/Dashboard";
 import { OrdersList } from "./pages/exporter/OrdersList";
 import { OrderDetail } from "./pages/exporter/OrderDetail";
 import { NewOrder } from "./pages/exporter/NewOrder";
+import { Buyers } from "./pages/exporter/Buyers";
 import { Onboarding } from "./pages/exporter/Onboarding";
 import { VirtualAccountPage } from "./pages/exporter/VirtualAccountPage";
 import { AdminOverview } from "./pages/admin/AdminOverview";
@@ -25,6 +26,7 @@ export function App() {
         <Route path="orders" element={<OrdersList />} />
         <Route path="orders/new" element={<NewOrder />} />
         <Route path="orders/:ref" element={<OrderDetail />} />
+        <Route path="buyers" element={<Buyers />} />
         <Route path="onboarding" element={<Onboarding />} />
         <Route path="virtual-account" element={<VirtualAccountPage />} />
       </Route>

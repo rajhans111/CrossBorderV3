@@ -5,6 +5,7 @@ import { IllegalTransitionError } from "../domain/orderStateMachine.js";
 
 function seedBareOrder(store: Store, shippingDocsConfirmed: boolean) {
   const buyer = store.createBuyer({
+    exporterId: "exporter-1",
     name: "Test Buyer",
     country: "Singapore",
     email: "buyer@example.com",

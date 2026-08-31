@@ -107,7 +107,7 @@ export class Store {
     const buyer: Buyer = {
       ...input,
       id: randomUUID(),
-      portalToken: deterministicToken(`buyer:${input.name}`),
+      portalToken: deterministicToken(`buyer:${input.exporterId}:${input.name}`),
     };
     this.buyers.set(buyer.id, buyer);
     this.buyerIdByPortalToken.set(buyer.portalToken, buyer.id);
@@ -125,6 +125,10 @@ export class Store {
 
   getBuyers(): Buyer[] {
     return [...this.buyers.values()];
+  }
+
+  getBuyersByExporterId(exporterId: string): Buyer[] {
+    return [...this.buyers.values()].filter((b) => b.exporterId === exporterId);
   }
 
   // --- TradeOrder ---

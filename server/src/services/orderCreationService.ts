@@ -14,13 +14,13 @@ export interface CreateOrderInput {
 }
 
 export function createOrder(store: Store, input: CreateOrderInput): TradeOrder {
-  const buyer = store.getBuyer(input.buyerId);
-  if (!buyer) {
-    throw new ValidationError(`Unknown buyerId "${input.buyerId}"`);
-  }
   const exporter = store.getExporter();
   if (!exporter || !store.getVirtualAccount(exporter.virtualAccountId)) {
     throw new ValidationError("No virtual SGD account configured for this exporter");
+  }
+  const buyer = store.getBuyer(input.buyerId);
+  if (!buyer || buyer.exporterId !== exporter.id) {
+    throw new ValidationError(`Unknown buyerId "${input.buyerId}"`);
   }
 
   const reference = nextReference(store);

@@ -190,6 +190,7 @@ export function loadSeed(store: Store): void {
     buyerNames.map((name) => [
       name,
       store.createBuyer({
+        exporterId: exporter.id,
         name,
         country: "Singapore",
         email: `contact@${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.demo`,

@@ -32,6 +32,7 @@ describe("mockEscrowService", () => {
       virtualAccountId: virtualAccount.id,
     });
     const buyer = store.createBuyer({
+      exporterId: exporter.id,
       name: "Test Buyer",
       country: "Singapore",
       email: "buyer@example.com",

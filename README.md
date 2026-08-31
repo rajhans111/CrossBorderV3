@@ -220,12 +220,18 @@ Coastal's, confirming escrow/buyer-portal resolution is order-scoped, not
 "whichever exporter is active right now" scoped. `POST /api/admin/reset`
 still restores the exact original single-exporter seed state afterward.
 
-**Known gap**: `Buyer` records aren't exporter-scoped (no `exporterId`,
-and there's no "add a buyer" UI at all — buyers only ever come from seed
-data), so a freshly onboarded exporter's "New order" buyer picker currently
-shows the same global buyer list every exporter shares. Out of scope for
-this pass since it wasn't part of what was reported and there's no existing
-buyer-creation flow to extend.
+**Buyers are exporter-scoped too** (PRD F8.6 — "Add, edit, and deactivate
+buyer profiles"): `Buyer` now carries an `exporterId`, seeded buyers belong
+to the seed exporter, and a new **Buyers** page
+(`client/src/pages/exporter/Buyers.tsx`, `POST /api/exporter/buyers`) lets
+each exporter add their own. A freshly onboarded exporter starts with zero
+buyers, not the previous exporter's contact list — "New order"'s buyer
+picker shows a prompt to add one first when the list is empty.
+`orderCreationService.ts` also rejects a `buyerId` that belongs to a
+different exporter, so one exporter can't accidentally (or deliberately)
+create an order against another exporter's buyer. Not built: editing or
+deactivating a buyer, and the "average payment time" stat from F8.6 — the
+Buyers page shows total business done and last order date instead.
 
 ## Magic links survive redeploys
 

@@ -1,5 +1,7 @@
 export interface Buyer {
   id: string;
+  /** Which exporter this buyer belongs to — buyers aren't shared across exporters. */
+  exporterId: string;
   name: string;
   country: string;
   email: string;
